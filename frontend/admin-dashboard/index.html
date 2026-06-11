@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Chatbot Platform</title>
+  <link rel="manifest" href="/admin/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Chatbot">
+  <link rel="apple-touch-icon" href="/admin/icons/icon-192.png">
+  <style>
+    :root { --primary: #2563eb; --primary-dark: #1d4ed8; --bg: #f1f5f9; --card: #fff; --text: #1e293b; --muted: #64748b; --border: #e2e8f0; --danger: #ef4444; --success: #16a34a; --warning: #f59e0b; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+    .sidebar { width: 250px; background: #0f172a; color: #e2e8f0; padding: 20px 0; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; overflow-y: auto; z-index: 100; }
+    .sidebar h1 { font-size: 17px; padding: 0 20px 16px; border-bottom: 1px solid #1e293b; margin-bottom: 16px; }
+    .sidebar h1 span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 1px; }
+    .nav-section { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); padding: 16px 20px 6px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; font-size: 13.5px; cursor: pointer; color: #94a3b8; transition: all 0.15s; border-left: 3px solid transparent; }
+    .nav-item:hover { color: #fff; background: #1e293b; }
+    .nav-item.active { color: #fff; background: #1e293b; border-left-color: var(--primary); }
+    .main { margin-left: 250px; flex: 1; padding: 28px 32px; max-width: 1400px; }
+    h2 { font-size: 22px; margin-bottom: 20px; font-weight: 700; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .stat-card { background: var(--card); border-radius: 12px; padding: 18px 22px; border: 1px solid var(--border); }
+    .stat-card .value { font-size: 30px; font-weight: 700; }
+    .stat-card .label { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .stat-card.blue .value { color: var(--primary); }
+    .stat-card.green .value { color: var(--success); }
+    .stat-card.amber .value { color: var(--warning); }
+    .stat-card.red .value { color: var(--danger); }
+    .card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; overflow: hidden; }
+    .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .card-header h3 { font-size: 15px; font-weight: 600; }
+    .card-body { padding: 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+    th { font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; background: #f8fafc; }
+    tr:hover { background: #f8fafc; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-active, .badge-ready { background: #dcfce7; color: #166534; }
+    .badge-waiting { background: #fef3c7; color: #92400e; }
+    .badge-resolved { background: #f1f5f9; color: var(--muted); }
+    .badge-error, .badge-pending { background: #fee2e2; color: #991b1b; }
+    .badge-processing { background: #dbeafe; color: #1e40af; }
+    .btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: opacity 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    input, select, textarea { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; width: 100%; font-family: inherit; transition: border-color 0.15s; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    textarea { resize: vertical; min-height: 80px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px; color: var(--text); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
+    .modal-overlay.active { display: flex; }
+    .modal { background: var(--card); border-radius: 14px; width: 520px; max-height: 85vh; overflow-y: auto; padding: 24px; }
+    .modal h3 { font-size: 17px; margin-bottom: 16px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    .empty-state { text-align: center; padding: 48px 20px; color: var(--muted); }
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    .tab-bar { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+    .tab { padding: 10px 18px; font-size: 13.5px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; color: var(--muted); }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+    .toast { position: fixed; top: 20px; right: 20px; z-index: 300; padding: 12px 20px; border-radius: 10px; font-size: 13.5px; font-weight: 500; animation: slide-in 0.3s ease-out; }
+    .toast.success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .toast.error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    @keyframes slide-in { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+    .color-preview { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); display: inline-block; vertical-align: middle; }
+    .chat-preview { background: #f8fafc; border-radius: 12px; padding: 16px; margin-top: 8px; max-width: 320px; }
+    .chat-preview .bubble { background: var(--primary); color: #fff; padding: 6px 12px; border-radius: 10px; font-size: 12px; display: inline-block; }
+  </style>
+</head>
+<body>
+  <nav class="sidebar" id="sidebar">
+    <h1>🏗️ Facilitateur<span>Chatbot Platform</span></h1>
+    <div class="nav-section">Principal</div>
+    <div class="nav-item active" data-page="dashboard">📊 Dashboard</div>
+    <div class="nav-item" data-page="conversations">💬 Conversations</div>
+    <div class="nav-item" data-page="analytics">📈 Analytics</div>
+    <div class="nav-section">CRM</div>
+    <div class="nav-item" data-page="crm-pipeline">📋 Pipeline</div>
+    <div class="nav-item" data-page="crm-tickets">🎫 Tickets</div>
+    <div class="nav-item" data-page="crm-contacts">👤 Contacts</div>
+    <div class="nav-section">Canaux</div>
+    <div class="nav-item" data-page="whatsapp">💬 WhatsApp</div>
+    <div class="nav-section">IA</div>
+    <div class="nav-item" data-page="agents">🤖 Agents IA</div>
+    <div class="nav-section">Configuration</div>
+    <div class="nav-item" data-page="widgets">📦 Widgets</div>
+    <div class="nav-item" data-page="knowledge">📚 Base de connaissances</div>
+    <div class="nav-item" data-page="users">👥 Utilisateurs</div>
+    <div class="nav-item" data-page="orgs">🏢 Organisations</div>
+    <div class="nav-item" data-page="departments">🏭 Départements</div>
+    <div class="nav-item" data-page="settings">⚙️ Paramètres</div>
+    <div style="margin-top:auto;padding:12px 20px;font-size:11px;color:var(--muted);border-top:1px solid #1e293b;">
+      <div id="current-user">Non connecté</div>
+      <div style="cursor:pointer;margin-top:4px;color:var(--danger);" onclick="logout()">Se déconnecter</div>
+    </div>
+  </nav>
+
+  <main class="main" id="main-content"></main>
+  <div id="offline-banner" style="display:none;position:fixed;top:0;left:0;right:0;background:#f59e0b;color:#000;text-align:center;padding:8px;font-size:13px;font-weight:600;z-index:999;">⚠️ Vous êtes hors-ligne — les modifications seront synchronisées automatiquement</div>
+  <button id="pwa-install-btn" style="display:none;position:fixed;bottom:20px;left:270px;z-index:150;gap:6px;" class="btn btn-primary">📲 Installer l'application</button>
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal-content"></div>
+  </div>
+
+  <script>
+    const API = '/api/v1';
+    let token = '';
+    let currentUser = null;
+
+    // ── Helpers ──
+    async function api(path, options = {}) {
+      const headers = { ...options.headers, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+      const resp = await fetch(API + path, { ...options, headers });
+      if (resp.status === 401) { showLogin(); throw new Error('Unauthorized'); }
+      if (resp.status === 204) return null;
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || 'Erreur serveur');
+      return data;
+    }
+
+    function toast(msg, type = 'success') {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`; el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function showModal(html) {
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-overlay').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('active');
+    }
+
+    document.getElementById('modal-overlay').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    function logout() { localStorage.removeItem('chat_token'); token = ''; showLogin(); }
+
+    // ── Login ──
+    function showLogin() {
+      const main = document.getElementById('main-content');
+      main.innerHTML = `
+        <div class="card" style="max-width:440px;margin:80px auto;">
+          <div class="card-body">
+            <h2 style="text-align:center;margin-bottom:24px;">Connexion</h2>
+            <form id="login-form">
+              <div class="form-group"><label>Identifiant (nom d'utilisateur ou email)</label><input id="login-id" required></div>
+              <div class="form-group"><label>Mot de passe</label><input type="password" id="login-password" required></div>
+              <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Se connecter</button>
+            </form>
+          </div>
+        </div>
+      `;
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const login = document.getElementById('login-id').value;
+        const password = document.getElementById('login-password').value;
+        try {
+          const resp = await fetch(API + '/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ login, password })
+          });
+          if (!resp.ok) throw new Error();
+          const data = await resp.json();
+          token = data.access_token;
+          localStorage.setItem('chat_token', token);
+          currentUser = await api('/auth/users/me');
+          document.getElementById('current-user').textContent = currentUser.full_name + ' (' + currentUser.role + ')';
+          loadPage('dashboard');
+        } catch (err) {
+          toast('Identifiant ou mot de passe incorrect', 'error');
+        }
+      });
+    }
+
+    // ── Page Router ──
+    const pages = {
+      async dashboard(main) {
+        const [convs, widgets, kbs] = await Promise.all([
+          api('/chat/conversations').catch(() => []),
+          api('/widgets').catch(() => []),
+          api('/kb').catch(() => []),
+        ]);
+        const active = convs.filter(c => c.status === 'active').length;
+        const waiting = convs.filter(c => c.status === 'waiting_human').length;
+        const resolved = convs.filter(c => c.status === 'resolved').length;
+
+        main.innerHTML = `
+          <h2>Dashboard</h2>
+          <div class="stats-grid">
+            <div class="stat-card blue"><div class="value">${active}</div><div class="label">Conversations actives</div></div>
+            <div class="stat-card amber"><div class="value">${waiting}</div><div class="label">En attente agent</div></div>
+            <div class="stat-card green"><div class="value">${resolved}</div><div class="label">Résolues</div></div>
+            <div class="stat-card blue"><div class="value">${widgets.filter(w=>w.is_active).length}</div><div class="label">Widgets actifs</div></div>
+            <div class="stat-card"><div class="value">${kbs.length}</div><div class="label">Bases de connaissances</div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Conversations récentes</h3><button class="btn btn-sm btn-outline" onclick="loadPage('conversations')">Voir tout</button></div>
+            <div class="card-body" style="padding:0;">
+              <table>
+                <thead><tr><th>Visiteur</th><th>Dernier message</th><th>Statut</th><th>Widget</th><th></th></tr></thead>
+                <tbody>
+                  ${convs.slice(0, 10).map(c => `
+                    <tr>
+                      <td>${c.visitor_name || 'Anonyme'}</td>
+                      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.last_message || '--'}</td>
+                      <td><span class="badge badge-${c.status === 'active' ? 'active' : c.status === 'waiting_human' ? 'waiting' : 'resolved'}">${c.status}</span></td>
+                      <td>--</td>
+                      <td><button class="btn btn-sm btn-primary" onclick="openConversation('${c.id}')">Ouvrir</button></td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--muted);">Aucune conversation</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      },
+
+      async analytics(main) {
+        main.innerHTML = '<h2>📈 Analytics</h2><div id="analytics-content"><div class="card"><div class="card-body">Chargement...</div></div></div>';
+        try {
+          const data = await api('/analytics/dashboard?days=30');
+          document.getElementById('analytics-content').innerHTML = `
+            <div class="stats-grid">
+              <div class="stat-card blue"><div class="value">${data.total_conversations}</div><div class="label">Total (30j)</div></div>
+              <div class="stat-card"><div class="value">${data.resolution_rate}%</div><div class="label">Taux résolution</div></div>
+              <div class="stat-card"><div class="value">${data.avg_resolution_minutes}m</div><div class="label">Temps moyen résolution</div></div>
+              <div class="stat-card"><div class="value">${data.bot_messages}</div><div class="label">Messages bot</div></div>
+              <div class="stat-card"><div class="value">${data.human_messages}</div><div class="label">Messages humains</div></div>
+              <div class="stat-card"><div class="value">${data.visitor_messages}</div><div class="label">Messages visiteurs</div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><h3>Conversations par jour</h3></div>
+              <div class="card-body">
+                <div style="display:flex;align-items:flex-end;gap:8px;height:160px;">
+                  ${(data.daily_conversations || []).map(d => {
+                    const max = Math.max(...data.daily_conversations.map(x => x.count), 1);
+                    const h = Math.max(4, (d.count / max) * 140);
+                    return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
+                      <span style="font-size:11px;font-weight:600;">${d.count}</span>
+                      <div style="width:100%;height:${h}px;background:var(--primary);border-radius:4px 4px 0 0;min-height:4px;"></div>
+                      <span style="font-size:9px;color:var(--muted);">${d.day.slice(5)}</span>
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header"><h3>Top documents utilisés</h3></div>
+              <div class="card-body">
+                ${data.top_kb_sources?.length ? data.top_kb_sources.map(d => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span>${d.doc_id?.substring(0,16)}...</span><span>${d.count} fois</span></div>`).join('') : 'Aucun document utilisé'}
+              </div>
+            </div>
+          `;
+        } catch(e) { document.getElementById('analytics-content').innerHTML = '<div class="card"><div class="card-body">Erreur de chargement</div></div>'; }
+      },
+
+      async ['crm-pipeline'](main) {
+        main.innerHTML = '<h2>📋 Pipeline CRM</h2><div id="pl-content">Chargement...</div>';
+        try {
+          const [stats, tickets] = await Promise.all([
+            api('/crm/pipeline').catch(() => ({})),
+            api('/crm/tickets?limit=20').catch(() => []),
+          ]);
+          document.getElementById('pl-content').innerHTML = '<div class="stats-grid">'
+            + ['open','in_progress','waiting_customer','resolved','closed'].map(s => '<div class="stat-card ' + (s==='open'?'red':s==='in_progress'?'blue':s==='resolved'?'green':'') + '"><div class="value">' + (stats[s]||0) + '</div><div class="label">' + s.replace('_',' ') + '</div></div>').join('')
+            + '<div class="stat-card"><div class="value">' + (stats.avg_resolution_hours||0) + 'h</div><div class="label">Temps résolution</div></div></div>'
+            + '<div class="card"><div class="card-header"><h3>Tickets récents</h3><button class="btn btn-sm btn-primary" onclick="createTicket()">+ Nouveau</button></div><div class="card-body" style="padding:0;"><table><thead><tr><th>Sujet</th><th>Contact</th><th>Priorité</th><th>Statut</th><th></th></tr></thead><tbody>'
+            + (tickets.length ? tickets.map(t => '<tr><td>' + t.subject + '</td><td>' + (t.contact_name||'--') + '</td><td><span class="badge badge-' + (t.priority==='urgent'?'error':'active') + '">' + t.priority + '</span></td><td><span class="badge badge-' + (t.status==='open'?'error':t.status==='in_progress'?'processing':'ready') + '">' + t.status + '</span></td><td><button class="btn btn-sm btn-primary" onclick="openTicket(\'' + t.id + '\')">Ouvrir</button></td></tr>').join('') : '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted);">Aucun ticket</td></tr>')
+            + '</tbody></table></div></div>';
+        } catch(e) { console.error(e); }
+      },
+
+      async ['crm-tickets'](main) {
+        main.innerHTML = '<h2>🎫 Tickets</h2><button class="btn btn-primary" onclick="createTicket()" style="margin-bottom:16px;">+ Nouveau ticket</button><div id="ticket-list"></div>';
+        try {
+          const tickets = await api('/crm/tickets?limit=100');
+          document.getElementById('ticket-list').innerHTML = tickets.length === 0
+            ? '<div class="empty-state"><div class="icon">🎫</div><p>Aucun ticket</p></div>'
+            : '<div class="card"><div class="card-body" style="padding:0;"><table><thead><tr><th>Sujet</th><th>Contact</th><th>Catégorie</th><th>Priorité</th><th>Statut</th><th>Agent</th><th></th></tr></thead><tbody>'
+            + tickets.map(t => '<tr><td>' + t.subject + '</td><td>' + (t.contact_name||t.contact_email||'--') + '</td><td>' + t.category + '</td><td><span class="badge badge-' + (t.priority==='urgent'?'error':'active') + '">' + t.priority + '</span></td><td><span class="badge badge-' + (t.status==='open'?'error':t.status==='in_progress'?'processing':'ready') + '">' + t.status + '</span></td><td>' + (t.assigned_agent_name||'--') + '</td><td><button class="btn btn-sm btn-primary" onclick="openTicket(\'' + t.id + '\')">Ouvrir</button></td></tr>').join('')
+            + '</tbody></table></div>';
+        } catch(e) { console.error(e); }
+      },
+
+      async ['crm-contacts'](main) {
+        main.innerHTML = '<h2>👤 Contacts</h2><div style="margin-bottom:16px;display:flex;gap:8px;"><input id="contact-search" placeholder="Rechercher..." style="max-width:300px;" oninput="loadContacts()"></div><div id="contact-list">Chargement...</div>';
+        window.loadContacts = async () => {
+          const search = document.getElementById('contact-search')?.value || '';
+          try {
+            const contacts = await api('/crm/contacts?search=' + encodeURIComponent(search) + '&limit=50');
+            document.getElementById('contact-list').innerHTML = contacts.length === 0
+              ? '<div class="empty-state"><div class="icon">👤</div><p>Aucun contact</p></div>'
+              : '<div class="card"><div class="card-body" style="padding:0;"><table><thead><tr><th>Nom</th><th>Email</th><th>Entreprise</th><th>Tags</th><th>Tickets</th><th></th></tr></thead><tbody>'
+              + contacts.map(c => '<tr><td><strong>' + (c.full_name||'--') + '</strong></td><td>' + (c.email||'--') + '</td><td>' + (c.company||'--') + '</td><td>' + ((c.tags||[]).map(t=>'<span class="badge badge-active" style="margin:1px;">'+t+'</span>').join('')||'--') + '</td><td>' + c.ticket_count + '</td><td><button class="btn btn-sm btn-primary" onclick="openContact(\'' + c.id + '\')">Ouvrir</button></td></tr>').join('')
+              + '</tbody></table></div>';
+          } catch(e) { document.getElementById('contact-list').innerHTML = '<div class="empty-state">Erreur</div>'; }
+        };
+        window.loadContacts();
+      },
+
+      async conversations(main) {
+        main.innerHTML = '<h2>💬 Conversations</h2><div class="tab-bar"><div class="tab active" data-filter="all">Toutes</div><div class="tab" data-filter="waiting_human">En attente</div><div class="tab" data-filter="active">Actives</div><div class="tab" data-filter="resolved">Résolues</div></div><div id="conv-list"></div>';
+
+        async function loadConvs(filter) {
+          const params = filter && filter !== 'all' ? '?status=' + filter : '';
+          const convs = await api('/chat/conversations' + params).catch(() => []);
+          const listEl = document.getElementById('conv-list');
+          listEl.innerHTML = convs.length === 0
+            ? '<div class="empty-state"><div class="icon">💬</div><p>Aucune conversation</p></div>'
+            : `<div class="card"><div class="card-body" style="padding:0;"><table><thead><tr><th>Visiteur</th><th>Dernier message</th><th>Statut</th><th>Date</th><th></th></tr></thead><tbody>
+              ${convs.map(c => `<tr>
+                <td>${c.visitor_name || 'Anonyme'}</td>
+                <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.last_message || '--'}</td>
+                <td><span class="badge badge-${c.status === 'active' ? 'active' : c.status === 'waiting_human' ? 'waiting' : 'resolved'}">${c.status}</span></td>
+                <td>${new Date(c.updated_at).toLocaleString('fr')}</td>
+                <td><button class="btn btn-sm btn-primary" onclick="openConversation('${c.id}')">Ouvrir</button></td>
+              </tr>`).join('')}
+            </tbody></table></div></div>`;
+        }
+
+        loadConvs('all');
+        main.querySelectorAll('.tab').forEach(tab => {
+          tab.addEventListener('click', () => {
+            main.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            loadConvs(tab.dataset.filter);
+          });
+        });
+      },
+
+      async widgets(main) {
+        main.innerHTML = '<h2>📦 Widgets</h2><div style="margin-bottom:16px;"><button class="btn btn-primary" onclick="createWidget()">+ Nouveau widget</button></div><div id="widget-list"></div>';
+        try {
+          const widgets = await api('/widgets');
+          const listEl = document.getElementById('widget-list');
+          listEl.innerHTML = widgets.length === 0
+            ? '<div class="empty-state"><div class="icon">📦</div><p>Aucun widget. Créez le premier.</p><button class="btn btn-primary" onclick="createWidget()">+ Créer</button></div>'
+            : widgets.map(w => `
+              <div class="card">
+                <div class="card-header">
+                  <h3>${w.name}</h3>
+                  <div>
+                    <span class="badge badge-${w.is_active ? 'active' : 'resolved'}">${w.is_active ? 'Actif' : 'Inactif'}</span>
+                    <button class="btn btn-sm btn-outline" onclick="editWidget('${w.id}')" style="margin-left:8px;">✏️ Config</button>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="form-group"><label>Code d'intégration</label>
+                    <div style="display:flex;gap:8px;">
+                      <input readonly value='<script src="${location.origin}/widget/chat-widget.js" data-widget-key="${w.widget_key}"></script>' id="embed-${w.id}" style="font-size:12px;font-family:monospace;">
+                      <button class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText(document.getElementById('embed-${w.id}').value);toast('Copié !')">📋</button>
+                    </div>
+                  </div>
+                  <div class="chat-preview">
+                    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Aperçu</div>
+                    <div class="bubble" style="background:${w.settings?.color || '#2563eb'}">${w.settings?.greeting || 'Bonjour !'}</div>
+                  </div>
+                </div>
+              </div>
+            `).join('');
+        } catch(e) { console.error(e); }
+      },
+
+      async knowledge(main) {
+        main.innerHTML = '<h2>📚 Base de connaissances</h2><button class="btn btn-primary" onclick="createKB()" style="margin-bottom:16px;">+ Nouvelle base</button><div id="kb-list"></div>';
+        try {
+          const kbs = await api('/kb');
+          const listEl = document.getElementById('kb-list');
+          listEl.innerHTML = kbs.length === 0
+            ? '<div class="empty-state"><div class="icon">📚</div><p>Aucune base de connaissances</p></div>'
+            : kbs.map(kb => `
+              <div class="card">
+                <div class="card-header">
+                  <h3>${kb.name} <span style="font-weight:400;font-size:12px;color:var(--muted);">(${kb.language}) — ${kb.document_count} documents</span></h3>
+                  <button class="btn btn-sm btn-primary" onclick="uploadDocument('${kb.id}')">📎 Upload</button>
+                </div>
+                <div class="card-body" id="docs-${kb.id}">
+                  <button class="btn btn-sm btn-outline" onclick="loadDocuments('${kb.id}')">Voir les documents</button>
+                </div>
+              </div>
+            `).join('');
+        } catch(e) {}
+      },
+
+      async users(main) {
+        main.innerHTML = '<h2>👥 Utilisateurs</h2><button class="btn btn-primary" onclick="createUser()" style="margin-bottom:16px;">+ Ajouter</button><div id="user-list"></div>';
+        try {
+          const users = await api('/users');
+          document.getElementById('user-list').innerHTML = `
+            <div class="card"><div class="card-body" style="padding:0;"><table>
+              <thead><tr><th>Nom</th><th>Nom d'utilisateur</th><th>Email</th><th>Rôle</th><th>Org</th><th>En ligne</th></tr></thead>
+              <tbody>${users.map(u => `<tr><td>${u.full_name}</td><td><strong>${u.username}</strong></td><td>${u.email || '--'}</td><td><span class="badge badge-active">${u.role}</span></td><td>${u.org_id || '--'}</td><td>${u.is_online ? '🟢' : '⚫'}</td></tr>`).join('')}</tbody>
+            </table></div></div>`;
+        } catch(e) {}
+
+        window.createUser = () => {
+          showModal('<h3>Ajouter un utilisateur</h3><form onsubmit="event.preventDefault();submitUser()"><div class="form-group"><label>Nom complet *</label><input id="u-name" required></div><div class="form-group"><label>Nom d\'utilisateur *</label><input id="u-username" required placeholder="agent_support"></div><div class="form-group"><label>Mot de passe *</label><input type="password" id="u-password" required></div><div class="form-group"><label>Email (optionnel)</label><input type="email" id="u-email" placeholder="agent@exemple.com"></div><div class="form-group"><label>Rôle</label><select id="u-role"><option value="agent">Agent</option><option value="viewer">Lecture seule</option><option value="department_head">Chef département</option><option value="org_admin">Admin Organisation</option></select></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Annuler</button><button type="submit" class="btn btn-primary">Créer</button></div></form>');
+          window.submitUser = async () => {
+            await api('/auth/users', { method: 'POST', body: JSON.stringify({
+              username: document.getElementById('u-username').value,
+              full_name: document.getElementById('u-name').value,
+              password: document.getElementById('u-password').value,
+              email: document.getElementById('u-email').value || undefined,
+              role: document.getElementById('u-role').value,
+            })});
+            closeModal(); toast('Utilisateur créé !'); loadPage('users');
+          };
+        };
+      },
+
+      async orgs(main) {
+        main.innerHTML = '<h2>🏢 Organisations</h2><button class="btn btn-primary" onclick="createOrg()" style="margin-bottom:16px;">+ Nouvelle</button><div id="org-list"></div>';
+        try {
+          const orgs = await api('/organizations');
+          document.getElementById('org-list').innerHTML = orgs.length === 0
+            ? '<div class="empty-state"><div class="icon">🏢</div><p>Aucune organisation</p></div>'
+            : orgs.map(o => `<div class="card"><div class="card-header"><h3>${o.name}</h3><span style="font-size:12px;color:var(--muted);">${o.slug}</span></div><div class="card-body"><span class="badge badge-${o.is_active?'active':'resolved'}">${o.is_active?'Actif':'Inactif'}</span></div></div>`).join('');
+        } catch(e) {}
+      },
+
+      async departments(main) {
+        main.innerHTML = '<h2>🏭 Départements</h2><button class="btn btn-primary" onclick="createDept()" style="margin-bottom:16px;">+ Nouveau</button><div id="dept-list"></div>';
+        try {
+          const depts = await api('/departments');
+          document.getElementById('dept-list').innerHTML = depts.length === 0
+            ? '<div class="empty-state"><div class="icon">🏭</div><p>Aucun département</p></div>'
+            : depts.map(d => `<div class="card"><div class="card-header"><h3>${d.name}</h3></div></div>`).join('');
+        } catch(e) {}
+      },
+
+      async settings(main) {
+        main.innerHTML = `
+          <h2>⚙️ Paramètres</h2>
+          <div class="card"><div class="card-header"><h3>Configuration système</h3></div>
+          <div class="card-body">
+            <p style="color:var(--muted)">Paramètres gérés via variables d'environnement (.env).</p>
+            <div style="margin-top:12px;">
+              <div class="form-group"><label>OpenAI API Key</label><input type="password" value="••••••••" disabled></div>
+              <div class="form-group"><label>Modèle LLM</label><input value="gpt-4o-mini" disabled></div>
+              <div class="form-group"><label>Modèle Embeddings</label><input value="text-embedding-3-small" disabled></div>
+            </div>
+          </div></div>
+        `;
+      },
+
+      async whatsapp(main) {
+        main.innerHTML = '<h2>💬 WhatsApp</h2><div id="wa-content">Chargement...</div>';
+        try {
+          const config = await api('/whatsapp/config');
+          document.getElementById('wa-content').innerHTML = '<div class="card"><div class="card-header"><h3>Configuration WhatsApp</h3><span class="badge badge-' + (config.is_active ? 'active' : 'error') + '">' + (config.is_active ? 'Actif' : 'Inactif') + '</span></div><div class="card-body"><div class="form-group"><label>Numéro WhatsApp</label><input value="' + config.phone_number + '" disabled></div><div class="form-group"><label>Webhook URL (Meta)</label><input readonly value="' + window.location.origin + config.webhook_url + '" style="font-family:monospace;font-size:12px;"></div></div></div>';
+        } catch(e) {
+          document.getElementById('wa-content').innerHTML = '<div class="empty-state"><div class="icon">💬</div><p>WhatsApp non configuré</p></div><div class="card"><div class="card-header"><h3>Configurer WhatsApp</h3></div><div class="card-body"><form onsubmit="event.preventDefault();setupWhatsApp()"><div class="form-group"><label>Phone Number ID</label><input id="wa-phone-id" required placeholder="123456789"></div><div class="form-group"><label>Numéro</label><input id="wa-number" required placeholder="+221781234567"></div><div class="form-group"><label>Access Token</label><input type="password" id="wa-token" required></div><div class="form-group"><label>Verify Token</label><input id="wa-verify" required></div><button type="submit" class="btn btn-primary">Configurer</button></form></div></div>';
+          window.setupWhatsApp = async () => {
+            await api('/whatsapp/config', { method: 'POST', body: JSON.stringify({ phone_number_id: document.getElementById('wa-phone-id').value, phone_number: document.getElementById('wa-number').value, access_token: document.getElementById('wa-token').value, verify_token: document.getElementById('wa-verify').value })});
+            toast('WhatsApp configuré !'); loadPage('whatsapp');
+          };
+        }
+      },
+
+      async agents(main) {
+        main.innerHTML = '<h2>🤖 Agents IA</h2><button class="btn btn-primary" onclick="createAgent()" style="margin-bottom:16px;">+ Nouvel agent</button><div id="agent-list">Chargement...</div>';
+        try {
+          const agents = await api('/agents');
+          const tools = await api('/agents/tools');
+          document.getElementById('agent-list').innerHTML = agents.length === 0
+            ? '<div class="empty-state"><div class="icon">🤖</div><p>Aucun agent IA. Créez le premier.</p><button class="btn btn-primary" onclick="createAgent()">+ Créer</button></div>'
+            : agents.map(a => '<div class="card"><div class="card-header"><h3>🤖 ' + a.name + (a.is_default ? ' <span class="badge badge-active">Défaut</span>' : '') + '</h3><div><span class="badge badge-' + (a.is_active ? 'active' : 'error') + '">' + (a.is_active ? 'Actif' : 'Inactif') + '</span></div></div><div class="card-body"><p style="font-size:13px;color:var(--muted);">' + (a.description || a.persona?.substring(0, 100)) + '</p><div style="margin-top:8px;"><strong>Outils:</strong> ' + (a.tools||[]).map(t => '<span class="badge badge-active" style="margin:1px;">' + t + '</span>').join(' ') + '</div><div style="margin-top:4px;font-size:12px;color:var(--muted);">Langue: ' + a.language + ' | Mots-clés: ' + (a.trigger_keywords||[]).join(', ') + ' | Priorité: ' + a.priority + '</div></div></div>').join('');
+
+          window.createAgent = () => {
+            showModal('<h3>Nouvel Agent IA</h3><form onsubmit="event.preventDefault();submitAgent()"><div class="form-group"><label>Nom *</label><input id="a-name" required placeholder="Agent Support Premium"></div><div class="form-group"><label>Description</label><input id="a-desc" placeholder="Agent spécialisé support technique"></div><div class="form-group"><label>Personnalité (prompt système) *</label><textarea id="a-persona" rows="3" required>Tu es un assistant clientèle professionnel, chaleureux et efficace. Tu réponds de manière concise et utile.</textarea></div><div class="form-group"><label>Langue</label><select id="a-lang"><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></div><div class="form-group"><label>Outils</label><div style="display:flex;flex-wrap:wrap;gap:8px;">' + tools.map(t => '<label style="font-size:12px;"><input type="checkbox" value="' + t.name + '" class="a-tool" ' + (t.name === 'search_knowledge_base' || t.name === 'transfer_to_human' ? 'checked' : '') + '> ' + t.name + '</label>').join('') + '</div></div><div class="form-group"><label>Mots-clés déclencheurs (séparés par virgule)</label><input id="a-keywords" placeholder="commande, livraison, retour"></div><div class="form-row"><div class="form-group"><label>Priorité</label><input type="number" id="a-priority" value="0"></div><div class="form-group"><label><input type="checkbox" id="a-default" checked> Agent par défaut</label></div></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Annuler</button><button type="submit" class="btn btn-primary">Créer</button></div></form>');
+            window.submitAgent = async () => {
+              const selectedTools = [...document.querySelectorAll('.a-tool:checked')].map(cb => cb.value);
+              await api('/agents', { method: 'POST', body: JSON.stringify({
+                name: document.getElementById('a-name').value,
+                description: document.getElementById('a-desc').value,
+                persona: document.getElementById('a-persona').value,
+                language: document.getElementById('a-lang').value,
+                tools: selectedTools,
+                trigger_keywords: document.getElementById('a-keywords').value.split(',').map(s=>s.trim()).filter(Boolean),
+                priority: parseInt(document.getElementById('a-priority').value) || 0,
+                is_default: document.getElementById('a-default').checked,
+              })});
+              closeModal(); toast('Agent créé !'); loadPage('agents');
+            };
+          };
+        } catch(e) { console.error(e); }
+      },
+
+    };
+
+    function loadPage(name) {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      document.querySelector(`[data-page="${name}"]`)?.classList.add('active');
+      pages[name](document.getElementById('main-content'));
+    }
+
+    // ── Conversation Detail ──
+    window.openConversation = async function(convId) {
+      try {
+        const msgs = await api('/chat/conversations/' + convId + '/messages');
+        showModal(`
+          <h3>💬 Conversation</h3>
+          <div style="max-height:50vh;overflow-y:auto;margin-bottom:16px;">
+            ${msgs.map(m => `
+              <div style="margin-bottom:8px;padding:8px 12px;border-radius:8px;background:${m.sender_type==='visitor'?'#eff6ff':m.sender_type==='bot'?'#f8fafc':'#fef3c7'}">
+                <div style="font-size:10px;color:var(--muted);margin-bottom:3px;">${m.sender_type==='visitor'?'👤 Visiteur':m.sender_type==='bot'?'🤖 Bot':'🧑‍💼 Agent'} · ${new Date(m.created_at).toLocaleString('fr')}</div>
+                <div style="font-size:13px;">${m.content}</div>
+                ${m.sources?.length ? '<div style="font-size:10px;color:var(--muted);margin-top:4px;">📎 ' + m.sources.map(s=>s.doc_id?.substring(0,8)).join(', ') + '</div>' : ''}
+              </div>
+            `).join('')}
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input id="agent-msg" placeholder="Répondre..." style="flex:1;" onkeydown="if(event.key==='Enter')sendAgentReply('${convId}')">
+            <button class="btn btn-primary" onclick="sendAgentReply('${convId}')">Envoyer</button>
+            <button class="btn btn-success" onclick="resolveConv('${convId}')">✓ Résoudre</button>
+          </div>
+          <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Fermer</button></div>
+        `);
+      } catch(e) { toast('Erreur de chargement', 'error'); }
+    };
+
+    window.sendAgentReply = async function(convId) {
+      const msg = document.getElementById('agent-msg')?.value.trim();
+      if (!msg) return;
+      await api('/chat/agent/reply', { method: 'POST', body: JSON.stringify({ conversation_id: convId, message: msg }) });
+      closeModal();
+      toast('Réponse envoyée');
+    };
+
+    window.resolveConv = async function(convId) {
+      await api('/chat/agent/resolve?conv_id=' + convId, { method: 'POST' });
+      closeModal();
+      toast('Conversation résolue');
+      loadPage('conversations');
+    };
+
+    // ── Create Widget ──
+    window.createWidget = async function() {
+      let orgs = [];
+      try { orgs = await api('/organizations'); } catch(e) {}
+      showModal(`
+        <h3>Nouveau Widget</h3>
+        <form onsubmit="event.preventDefault(); submitWidgetForm()">
+          <div class="form-group"><label>Nom</label><input id="w-name" required placeholder="Widget Support"></div>
+          <div class="form-group"><label>Organisation</label><select id="w-org">${orgs.map(o => `<option value="${o.id}">${o.name}</option>`).join('')}</select></div>
+          <div class="form-group"><label>Couleur</label><div style="display:flex;gap:8px;align-items:center;"><input type="color" id="w-color" value="#2563eb" style="width:48px;height:38px;padding:2px;"><input type="text" id="w-color-hex" value="#2563eb" style="width:100px;" oninput="document.getElementById('w-color').value=this.value"></div></div>
+          <div class="form-group"><label>Message d'accueil</label><input id="w-greeting" value="Bonjour ! Comment puis-je vous aider ?"></div>
+          <div class="form-group"><label>Nom de l'agent</label><input id="w-agent" value="Support"></div>
+          <div class="form-group"><label>Position</label><select id="w-pos"><option value="bottom-right">En bas à droite</option><option value="bottom-left">En bas à gauche</option></select></div>
+          <div class="form-group"><label>Domaines autorisés (séparés par virgule)</label><input id="w-domains" value="*" placeholder="* pour tous"></div>
+          <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Annuler</button><button type="submit" class="btn btn-primary">Créer</button></div>
+        </form>
+      `);
+      window.submitWidgetForm = async () => {
+        const widget = await api('/widgets', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('w-name').value,
+            org_id: document.getElementById('w-org').value,
+            settings: {
+              color: document.getElementById('w-color').value,
+              greeting: document.getElementById('w-greeting').value,
+              agent_name: document.getElementById('w-agent').value,
+              position: document.getElementById('w-pos').value,
+              languages: ['fr'],
+            },
+            domains_allowlist: document.getElementById('w-domains').value.split(',').map(s => s.trim()).filter(Boolean),
+          })
+        });
+        closeModal();
+        toast('Widget créé !');
+        loadPage('widgets');
+      };
+    };
+
+    // ── Upload Document ──
+    window.uploadDocument = function(kbId) {
+      showModal(`
+        <h3>Uploader un document</h3>
+        <form onsubmit="event.preventDefault(); submitUpload('${kbId}')" enctype="multipart/form-data">
+          <div class="form-group"><label>Fichier (PDF, DOCX, XLSX, TXT, MD, CSV)</label><input type="file" id="upload-file" required accept=".pdf,.docx,.xlsx,.txt,.md,.csv,.json,.html"></div>
+          <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Annuler</button><button type="submit" class="btn btn-primary">Uploader</button></div>
+        </form>
+      `);
+      window.submitUpload = async (kbId) => {
+        const file = document.getElementById('upload-file').files[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append('file', file);
+        const resp = await fetch(API + '/kb/' + kbId + '/documents', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token },
+          body: formData,
+        });
+        if (!resp.ok) { toast('Erreur upload', 'error'); return; }
+        closeModal();
+        toast('Document en cours de traitement...');
+        loadPage('knowledge');
+      };
+    };
+
+    window.loadDocuments = async function(kbId) {
+      try {
+        const docs = await api('/kb/' + kbId + '/documents');
+        const el = document.getElementById('docs-' + kbId);
+        el.innerHTML = docs.length === 0 ? 'Aucun document' : `
+          <table><thead><tr><th>Nom</th><th>Type</th><th>Chunks</th><th>Statut</th></tr></thead>
+          <tbody>${docs.map(d => `<tr><td>${d.filename}</td><td>${d.file_type}</td><td>${d.chunk_count}</td><td><span class="badge badge-${d.status}">${d.status}</span></td></tr>`).join('')}</tbody></table>
+        `;
+      } catch(e) {}
+    };
+
+    // ── Create KB ──
+    window.createKB = async function() {
+      let orgs = [];
+      try { orgs = await api('/organizations'); } catch(e) {}
+      showModal(`
+        <h3>Nouvelle Base de Connaissances</h3>
+        <form onsubmit="event.preventDefault();submitKBForm()">
+          <div class="form-group"><label>Nom</label><input id="kb-name" required placeholder="FAQ Produits"></div>
+          <div class="form-group"><label>Organisation</label><select id="kb-org">${orgs.map(o => `<option value="${o.id}">${o.name}</option>`).join('')}</select></div>
+          <div class="form-group"><label>Langue</label><select id="kb-lang"><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option><option value="es">Español</option></select></div>
+          <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Annuler</button><button type="submit" class="btn btn-primary">Créer</button></div>
+        </form>
+      `);
+      window.submitKBForm = async () => {
+        await api('/kb', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('kb-name').value,
+            org_id: document.getElementById('kb-org').value,
+            language: document.getElementById('kb-lang').value,
+          })
+        });
+        closeModal();
+        toast('Base créée !');
+        loadPage('knowledge');
+      };
+    };
+
+    // ── CRM Ticket/Contact Modals ──
+    window.createTicket = function() {
+      showModal('<h3>Nouveau Ticket</h3><form onsubmit="event.preventDefault();submitTicket()"><div class="form-group"><label>Sujet *</label><input id="t-subject" required></div><div class="form-group"><label>Email contact</label><input type="email" id="t-email" placeholder="Laisse vide si contact existant"></div><div class="form-group"><label>Nom contact</label><input id="t-name"></div><div class="form-row"><div class="form-group"><label>Priorité</label><select id="t-priority"><option value="medium">Moyenne</option><option value="low">Basse</option><option value="high">Haute</option><option value="urgent">Urgente</option></select></div><div class="form-group"><label>Catégorie</label><select id="t-category"><option value="support">Support</option><option value="technical">Technique</option><option value="billing">Facturation</option><option value="sales">Commercial</option><option value="other">Autre</option></select></div></div><div class="form-group"><label>Description</label><textarea id="t-desc" rows="3"></textarea></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Annuler</button><button type="submit" class="btn btn-primary">Créer</button></div></form>');
+      window.submitTicket = async () => {
+        await api('/crm/tickets', { method: 'POST', body: JSON.stringify({
+          subject: document.getElementById('t-subject').value,
+          email: document.getElementById('t-email').value || undefined,
+          full_name: document.getElementById('t-name').value || undefined,
+          priority: document.getElementById('t-priority').value,
+          category: document.getElementById('t-category').value,
+          description: document.getElementById('t-desc').value,
+        })});
+        closeModal(); toast('Ticket créé !'); loadPage('crm-tickets');
+      };
+    };
+
+    window.openTicket = async function(ticketId) {
+      try {
+        const t = await api('/crm/tickets/' + ticketId);
+        const statuses = ['open','in_progress','waiting_customer','resolved','closed'];
+        const statusLabels = {open:'Ouvert',in_progress:'En cours',waiting_customer:'Attente client',resolved:'Résolu',closed:'Fermé'};
+        showModal('<h3>🎫 ' + t.subject + '</h3>'
+          + '<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;"><span class="badge badge-' + (t.priority==='urgent'?'error':'active') + '">' + t.priority + '</span><span class="badge badge-' + (t.status==='open'?'error':t.status==='in_progress'?'processing':'ready') + '">' + t.status + '</span><span class="badge badge-active">' + t.category + '</span></div>'
+          + '<div style="margin-bottom:12px;"><strong>Contact:</strong> ' + (t.contact_name || t.contact_email || '--') + ' | <strong>Agent:</strong> ' + (t.assigned_agent_name||'Non assigné') + ' | <strong>Créé:</strong> ' + new Date(t.created_at).toLocaleString('fr') + '</div>'
+          + (t.description ? '<div class="card"><div class="card-body" style="font-size:13px;color:var(--muted);">' + t.description + '</div></div>' : '')
+          + '<div style="max-height:30vh;overflow-y:auto;margin:12px 0;">'
+          + (t.replies||[]).map(r => '<div style="margin-bottom:6px;padding:6px 10px;border-radius:6px;background:' + (r.author_type==='agent'?'#eff6ff':'#f8fafc') + ';"><div style="font-size:10px;color:var(--muted);">' + (r.author_type==='agent'?'🧑‍💼 '+r.author_name:'👤 Client') + ' · ' + new Date(r.created_at).toLocaleString('fr') + '</div><div style="font-size:13px;">' + r.content + '</div></div>').join('')
+          + (t.internal_notes||[]).map(n => '<div style="margin-bottom:6px;padding:6px 10px;border-radius:6px;background:#fef3c7;"><div style="font-size:10px;color:var(--muted);">📝 Note interne · ' + n.author_name + '</div><div style="font-size:12px;font-style:italic;">' + n.content + '</div></div>').join('')
+          + '</div>'
+          + '<div style="display:flex;gap:8px;"><input id="t-reply" placeholder="Répondre..." style="flex:1;"><button class="btn btn-primary btn-sm" onclick="replyToTicket(\'' + ticketId + '\')">Envoyer</button><button class="btn btn-outline btn-sm" onclick="addTicketNote(\'' + ticketId + '\')">📝 Note</button></div>'
+          + '<div style="margin-top:8px;display:flex;gap:6px;">' + statuses.map(s => '<button class="btn btn-sm ' + (t.status===s?'btn-primary':'btn-outline') + '" onclick="updateTicketStatus(\'' + ticketId + '\',\'' + s + '\')">' + (statusLabels[s]||s) + '</button>').join('') + '</div>'
+          + '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Fermer</button></div>');
+      } catch(e) { toast('Erreur','error'); }
+    };
+
+    window.replyToTicket = async function(ticketId) {
+      const msg = document.getElementById('t-reply')?.value.trim();
+      if (!msg) return;
+      await api('/crm/tickets/' + ticketId + '/replies', { method: 'POST', body: JSON.stringify({ content: msg, author_type: 'agent' }) });
+      closeModal(); toast('Réponse envoyée');
+    };
+
+    window.addTicketNote = async function(ticketId) {
+      const note = prompt('Note interne:');
+      if (!note) return;
+      await api('/crm/tickets/' + ticketId + '/notes', { method: 'POST', body: JSON.stringify({ content: note }) });
+      toast('Note sauvegardée'); openTicket(ticketId);
+    };
+
+    window.updateTicketStatus = async function(ticketId, status) {
+      await api('/crm/tickets/' + ticketId, { method: 'PATCH', body: JSON.stringify({ status }) });
+      toast('Statut: ' + status);
+      openTicket(ticketId);
+    };
+
+    window.openContact = async function(contactId) {
+      try {
+        const c = await api('/crm/contacts/' + contactId);
+        showModal('<h3>👤 ' + (c.full_name || 'Contact') + '</h3>'
+          + '<div style="margin-bottom:12px;"><strong>Email:</strong> ' + (c.email||'--') + ' | <strong>Tél:</strong> ' + (c.phone||'--') + ' | <strong>Entreprise:</strong> ' + (c.company||'--') + '</div>'
+          + '<div style="margin-bottom:12px;">' + (c.tags||[]).map(t=>'<span class="badge badge-active" style="margin:2px;">'+t+'</span>').join('') + '</div>'
+          + (c.notes ? '<div class="card"><div class="card-body" style="font-size:13px;color:var(--muted);"><strong>Notes:</strong><br>' + c.notes + '</div></div>' : '')
+          + '<div style="margin:12px 0;"><strong>Tickets (' + (c.tickets||[]).length + '):</strong>'
+          + (c.tickets||[]).map(t => '<div style="padding:4px 0;font-size:13px;">🎫 ' + t.subject + ' <span class="badge badge-' + (t.status==='open'?'error':'ready') + '">' + t.status + '</span> <span style="color:var(--muted);font-size:11px;">' + new Date(t.created_at).toLocaleDateString('fr') + '</span></div>').join('')
+          + '</div>'
+          + '<div style="margin:12px 0;"><strong>Activité récente:</strong>'
+          + (c.activities||[]).slice(0,10).map(a => '<div style="font-size:12px;padding:2px 0;color:var(--muted);">' + new Date(a.created_at).toLocaleString('fr') + ' — ' + a.description + '</div>').join('')
+          + '</div>'
+          + '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Fermer</button><button class="btn btn-primary btn-sm" onclick="createTicketForContact(\'' + c.id + '\',\'' + (c.full_name||'') + '\',\'' + (c.email||'') + '\')">+ Ticket</button></div>');
+      } catch(e) { toast('Erreur','error'); }
+    };
+
+    window.createTicketForContact = function(contactId, name, email) {
+      showModal('<h3>Nouveau Ticket pour ' + name + '</h3><form onsubmit="event.preventDefault();submitLinkedTicket(\'' + contactId + '\')"><div class="form-group"><label>Sujet *</label><input id="t-subject" required></div><div class="form-row"><div class="form-group"><label>Priorité</label><select id="t-priority"><option value="medium">Moyenne</option><option value="low">Basse</option><option value="high">Haute</option><option value="urgent">Urgente</option></select></div><div class="form-group"><label>Catégorie</label><select id="t-category"><option value="support">Support</option><option value="technical">Technique</option><option value="billing">Facturation</option><option value="sales">Commercial</option></select></div></div><div class="form-group"><label>Description</label><textarea id="t-desc" rows="3"></textarea></div><div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">Annuler</button><button type="submit" class="btn btn-primary">Créer</button></div></form>');
+      window.submitLinkedTicket = async (contactId) => {
+        await api('/crm/tickets', { method: 'POST', body: JSON.stringify({
+          contact_id: contactId,
+          subject: document.getElementById('t-subject').value,
+          priority: document.getElementById('t-priority').value,
+          category: document.getElementById('t-category').value,
+          description: document.getElementById('t-desc').value,
+        })});
+        closeModal(); toast('Ticket créé !');
+      };
+    };
+
+    // ── Init ──
+    token = localStorage.getItem('chat_token');
+    if (token) {
+      (async () => {
+        try {
+          currentUser = await api('/auth/users/me');
+          document.getElementById('current-user').textContent = currentUser.full_name + ' (' + currentUser.role + ')';
+          loadPage('dashboard');
+        } catch(e) { showLogin(); }
+      })();
+    } else {
+      showLogin();
+    }
+
+    // Navigation
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => loadPage(item.dataset.page));
+    });
+  </script>
+  <script src="/admin/pwa.js"></script>
+</body>
+</html>
